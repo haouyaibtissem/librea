@@ -710,3 +710,35 @@ body,
 .book-card:hover { transform: none; }
 .book-meta { margin-top: auto; padding-top: 10px; }
 .book-meta .btn { white-space: nowrap; padding: 9px 10px; font-size: 13px; box-shadow: none; }
+@media (max-width: 768px) {
+    .shelf::before,
+    .shelf::after {
+        display: block !important;
+        content: "" !important;
+        flex: 0 0 55px !important;
+        width: 55px !important;
+        height: 95px !important;
+        background-position: center bottom !important;
+        background-size: contain !important;
+        background-repeat: no-repeat !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+    }
+
+    .shelf::before {
+        margin-right: 5px !important;
+    }
+
+    .shelf::after {
+        margin-left: auto !important;
+    }
+}
+
+@media (max-width: 380px) {
+    .shelf::before,
+    .shelf::after {
+        flex-basis: 42px !important;
+        width: 42px !important;
+        height: 78px !important;
+    }
+}
