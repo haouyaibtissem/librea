@@ -1044,3 +1044,11 @@ html, body {
   .top-row { gap: 16px; padding: 0 24px; }
   .top-row .topbar { margin: 12px 0; }
 }
+@media (max-width: 767px) {
+  .itc-logo {
+    width: 60px !important;
+    height: auto;
+    padding: 4px;
+    flex: none;
+  }
+}

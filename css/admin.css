@@ -1027,3 +1027,11 @@ body.dark .admin-review-item p {
   background:none;
 }
 header .itc-logo { margin-right: auto; }
+@media (max-width: 767px) {
+  .itc-logo {
+    width: 60px !important;
+    height: auto;
+    padding: 4px;
+    flex: none;
+  }
+}
