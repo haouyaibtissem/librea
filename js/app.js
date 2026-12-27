@@ -35,6 +35,17 @@ let state = {
     loginTab: "login"
 };
 
+const requestedPage = new URLSearchParams(window.location.search).get("page");
+
+if (requestedPage && [
+    "admin-reservations",
+    "admin-books",
+    "admin-users",
+    "admin-reviews"
+].includes(requestedPage)) {
+    state.page = requestedPage;
+}
+
 const $ = s => document.querySelector(s);
 const app = $("#app");
 
@@ -77,12 +88,13 @@ function setPage(page, params = {}) {
 function header() {
     return `<header class="topbar">
         <a class="logo" href="#" data-page="landing">
-            <span class="logo-mark">L</span>
+            <span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="#fff"><path d="M2 5c4-1.3 7-.7 9.3 1.2V20c-2.500-1.700-5.500-2.100-9.300-1zm20 0c-4-1.300-7-.7-9.300 1.2V20c2.500-1.700 5.500-2.100 9.300-1z"/></svg></span>
             Libréa
         </a>
         <nav class="nav">
             <a href="#" data-page="landing">Home</a>
             <a href="#" data-page="catalog">Catalog</a>
+            ${session?.role === "admin" ? "" : `<a href="#" data-reviews>Reviews</a>`}
             ${session ? (session.role === "admin"
                 ? `<a href="#" data-page="admin-reservations">Reservations</a><a href="#" data-page="admin-books">Admin</a>`
                 : `<a href="#" data-page="my-reservations">My reservations</a>`) : ""}            ${session ? `<span class="muted">${esc(session.name)}</span><button data-action="logout">Log out</button>` : `<a href="#" data-page="login">Login / Register</a>`}
@@ -103,9 +115,7 @@ function bookCard(b) {
         <h3>${esc(b.title)}</h3>
         <div class="author">${esc(b.author)}</div>
         <div class="book-meta">
-            <span class="badge ${b.availableCopies < 1 ? "out" : ""}">
-                          ${session?.role === "admin" ? `<button class="btn primary" data-edit="${b.id}">Edit this book</button>` : b.availableCopies > 0 ? `${b.availableCopies} available` : "Unavailable"}
-            </span>
+            ${session?.role === "admin" ? `<button class="btn primary" data-edit="${b.id}">Edit book</button>` : `<span class="badge ${b.availableCopies < 1 ? "out" : ""}">${b.availableCopies > 0 ? `${b.availableCopies} available` : "Unavailable"}</span>`}
             <button class="btn" data-book="${b.id}">Details</button>
         </div>
     </article>`;
@@ -154,10 +164,14 @@ function landing() {
     <div class="category-row">
         ${categories.slice(0, 10).map(c => `<button class="chip" data-category="${esc(c)}">${esc(c)}</button>`).join("")}
     </div>
-    <section id="landing3d" aria-label="Decorative 3D book shelf">
+        <section id="landing3d" aria-label="Decorative 3D book shelf">
         ${featured.map((b, i) => `<div class="spine3d" style="background:${["#8E1015", "#34465b", "#52614c", "#795c3b", "#604d68", "#354d50"][i]}">${esc(b.title)}</div>`).join("")}
-    </section>`;
+    </section>
+
+    ${libraryReviewForm()}
+    `;
 }
+
 
 function filteredBooks() {
     let list = books.filter(b =>
@@ -509,22 +523,124 @@ function requireAdmin() {
 
     return true;
 }
+
+function usersPage() {
+    if (!requireAdmin()) return "";
+
+    const students = users.filter(u => String(u.role || "student").trim().toLowerCase() !== "admin");
+    const active = students.filter(u => !u.blocked).length;
+    const blocked = students.length - active;
+
+    return `
+        <section class="admin-management">
+            <div class="admin-page-heading">
+                <div>
+                    <span class="admin-eyebrow">LIBRÉA ADMINISTRATION</span>
+                    <h1>Users Management</h1>
+                    <p>Manage all registered students and their accounts.</p>
+                </div>
+                <div class="admin-total"><span>Total Students</span><strong>${students.length}</strong></div>
+            </div>
+
+            <div class="admin-metrics">
+                <article><span>Total Students</span><strong>${students.length}</strong></article>
+                <article><span>Active Students</span><strong>${active}</strong></article>
+                <article><span>Blocked Students</span><strong>${blocked}</strong></article>
+            </div>
+
+            <section class="admin-data-card">
+                <div class="admin-data-heading">
+                    <div><h2>All Students</h2><p>Registered library members</p></div>
+                    <input id="usersSearch" type="search" placeholder="Search by name or email..." autocomplete="off">
+                </div>
+                <div class="admin-table-scroll">
+                    <table class="admin-data-table">
+                        <thead><tr><th>Student</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody id="usersTableBody">${renderStudentRows(students)}</tbody>
+                    </table>
+                </div>
+                <p class="admin-result-count">Showing <strong id="usersVisibleCount">${students.length}</strong> of ${students.length} students</p>
+            </section>
+        </section>`;
+}
+
+function renderStudentRows(list) {
+    if (!list.length) return `<tr><td colspan="5" class="admin-empty-cell">No students found.</td></tr>`;
+
+    return list.map(u => {
+        const name = esc(u.name || "Unknown student");
+        const email = esc(u.email || "No email");
+        const initials = (u.name || "U").trim().split(/\s+/).slice(0, 2).map(x => x[0] || "").join("").toUpperCase();
+        return `<tr>
+            <td><div class="admin-student"><span class="admin-student-avatar">${esc(initials)}</span><strong>${name}</strong></div></td>
+            <td>${email}</td>
+            <td><span class="admin-role-pill">Student</span></td>
+            <td><span class="admin-status-pill ${u.blocked ? "is-blocked" : "is-active"}">${u.blocked ? "Blocked" : "Active"}</span></td>
+            <td><div class="admin-row-actions">
+                <button type="button" data-user-action="toggle" data-user-id="${esc(u.id)}">${u.blocked ? "Unblock" : "Block"}</button>
+                <button type="button" class="delete" data-user-action="delete" data-user-id="${esc(u.id)}">Delete</button>
+            </div></td>
+        </tr>`;
+    }).join("");
+}
+
+function reviewsPage() {
+    if (!requireAdmin()) return "";
+    const reviews = getLibraryReviews();
+    const average = reviews.length
+        ? (reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / reviews.length).toFixed(1)
+        : "0.0";
+    const distribution = [5, 4, 3, 2, 1].map(star => {
+        const count = reviews.filter(r => Number(r.rating) === star).length;
+        return `<div class="admin-rating-row"><span>${star} ★</span><div><i style="width:${reviews.length ? count / reviews.length * 100 : 0}%"></i></div><small>${count}</small></div>`;
+    }).join("");
+
+    return `
+        <section class="admin-management">
+            <div class="admin-page-heading">
+                <div><span class="admin-eyebrow">LIBRÉA ADMINISTRATION</span><h1>Reviews Management</h1><p>Read and manage feedback shared by library members.</p></div>
+                <div class="admin-total"><span>Total Reviews</span><strong>${reviews.length}</strong></div>
+            </div>
+            <div class="admin-review-summary">
+                <article class="admin-average"><span>Average rating</span><strong>${average} <small>★</small></strong><p>Based on ${reviews.length} review(s)</p></article>
+                <article class="admin-rating-breakdown"><h3>Rating breakdown</h3>${distribution}</article>
+            </div>
+            <section class="admin-data-card">
+                <div class="admin-data-heading">
+                    <div><h2>All Reviews</h2><p>Latest feedback from readers</p></div>
+                    <input id="reviewsSearch" type="search" placeholder="Search name or comment..." autocomplete="off">
+                </div>
+                <div id="adminReviewsList" class="admin-reviews-list">${renderReviewCards(reviews)}</div>
+            </section>
+        </section>`;
+}
+
+function renderReviewCards(list) {
+    if (!list.length) return `<div class="admin-empty-state"><strong>No reviews yet</strong><p>Student feedback will appear here when submitted.</p></div>`;
+    return [...list].map((review, index) => {
+        const rating = Math.max(0, Math.min(5, Number(review.rating) || 0));
+        const search = `${review.name || "Anonymous"} ${review.comment || ""}`.toLowerCase();
+        return `<article class="admin-full-review" data-review-search="${esc(search)}">
+            <div class="admin-full-review-top">
+                <div><span class="admin-review-avatar">${esc((review.name || "A").trim().charAt(0).toUpperCase())}</span><div><strong>${esc(review.name || "Anonymous")}</strong><small>${esc(review.date || "Date unavailable")}</small></div></div>
+                <span class="admin-full-stars" aria-label="${rating} out of 5 stars">${"★".repeat(rating)}${"☆".repeat(5-rating)}</span>
+            </div>
+            <p>${esc(review.comment || "")}</p>
+            <button type="button" class="admin-review-delete" data-delete-review="${index}">Delete review</button>
+        </article>`;
+    }).reverse().join("");
+}
+
 function render() {
     if (state.page.startsWith("admin-") || state.page === "book-edit") {
         if (!session || session.role !== "admin") {
-            app.innerHTML = header() + `<main class="shell">
-                <div class="notice error-box">
-                    <h2>Access denied</h2>
-                    <p>This page is only available to the library admin.</p>
-                    <button class="btn primary" data-page="login">Login</button>
-                </div>
-            </main>`;
-
+            document.body.classList.remove("admin-workspace");
+            app.innerHTML = header() + `<main class="shell"><div class="notice error-box"><h2>Access denied</h2><p>This page is only available to the library admin.</p><button class="btn primary" data-page="login">Login</button></div></main>`;
             return;
         }
     }
 
-    let content = ({
+    const pages = {
         landing,
         catalog,
         "book-detail": bookDetail,
@@ -532,18 +648,71 @@ function render() {
         checkout,
         "my-reservations": myReservations,
         "admin-books": adminBooks,
-        "book-edit": bookEdit,
-        "admin-reservations": adminReservations
-    })[state.page]?.() || `<div class="empty">Page not found. <button class="btn" data-page="landing">Go home</button></div>`;
+        "admin-reservations": adminReservations,
+        "admin-users": usersPage,
+        "admin-reviews": reviewsPage,
+        "book-edit": bookEdit
+    };
 
+    const content = pages[state.page]
+        ? pages[state.page]()
+        : `<div class="empty">Page not found</div>`;
+
+    const isAdminPage = state.page.startsWith("admin-") || state.page === "book-edit";
+    document.body.classList.toggle("admin-workspace", isAdminPage);
     app.innerHTML = header() + `<main class="shell">${content}</main>`;
 
-    if (window.initPageMotion) {
-        window.initPageMotion();
-    }
+    if (window.initPageMotion && !isAdminPage) window.initPageMotion();
 }
 
 app.addEventListener("click", e => {
+    const userAction = e.target.closest("[data-user-action]");
+    if (userAction) {
+        if (session?.role !== "admin") return;
+        const id = userAction.dataset.userId;
+        const user = users.find(u => String(u.id) === String(id));
+        if (!user || String(user.role || "student").trim().toLowerCase() === "admin") return;
+
+        if (userAction.dataset.userAction === "toggle") {
+            user.blocked = !user.blocked;
+            persist();
+            render();
+            toast(user.blocked ? "Student account blocked." : "Student account unblocked.");
+            return;
+        }
+
+        if (userAction.dataset.userAction === "delete") {
+            const hasActive = reservations.some(r =>
+                String(r.userId) === String(id) &&
+                !["cancelled", "returned"].includes(String(r.status || "").toLowerCase())
+            );
+            if (hasActive) {
+                toast("This student has an active reservation and cannot be deleted.");
+                return;
+            }
+            if (!confirm(`Delete ${user.name || "this student"}?`)) return;
+            users = users.filter(u => String(u.id) !== String(id));
+            persist();
+            render();
+            toast("Student account deleted.");
+            return;
+        }
+    }
+
+    const deleteReview = e.target.closest("[data-delete-review]");
+    if (deleteReview) {
+        if (session?.role !== "admin") return;
+        const reviews = getLibraryReviews();
+        const index = Number(deleteReview.dataset.deleteReview);
+        const actualIndex = index;
+        if (!Number.isInteger(index) || actualIndex < 0 || actualIndex >= reviews.length) return;
+        if (!confirm("Delete this review?")) return;
+        reviews.splice(actualIndex, 1);
+        localStorage.setItem("library-reviews", JSON.stringify(reviews));
+        render();
+        toast("Review deleted.");
+        return;
+    }
     let p = e.target.closest("[data-page]");
 
     if (p) {
@@ -660,10 +829,85 @@ app.addEventListener("click", e => {
     }
 });
 
+document.addEventListener("input", e => {
+    if (e.target.id === "usersSearch") {
+        const q = e.target.value.trim().toLowerCase();
+        const filtered = users.filter(u => String(u.role || "student").trim().toLowerCase() !== "admin" &&
+            `${u.name || ""} ${u.email || ""}`.toLowerCase().includes(q));
+        const body = document.getElementById("usersTableBody");
+        const count = document.getElementById("usersVisibleCount");
+        if (body) body.innerHTML = renderStudentRows(filtered);
+        if (count) count.textContent = filtered.length;
+    }
+
+    if (e.target.id === "reviewsSearch") {
+        const q = e.target.value.trim().toLowerCase();
+        document.querySelectorAll("[data-review-search]").forEach(card => {
+            card.hidden = !card.dataset.reviewSearch.includes(q);
+        });
+    }
+});
+
+app.addEventListener("change", e => {
+    if (e.target.matches('input[name="reviewRating"]')) {
+        const stars = e.target.closest(".book-stars");
+        if (!stars) return;
+
+        const selected = Number(e.target.value);
+        stars.querySelectorAll("label[for^='bookStar']").forEach(label => {
+            const value = Number(label.htmlFor.replace("bookStar", ""));
+            label.classList.toggle("is-selected", value <= selected);
+        });
+    }
+});
+
 app.addEventListener("submit", e => {
     e.preventDefault();
 
     let fd = new FormData(e.target);
+    if (e.target.id === "reviewForm") {
+    if (!session) {
+        toast("Please log in to leave a review.");
+        setPage("login");
+        return;
+    }
+
+    const rating = fd.get("reviewRating");
+    const comment = fd.get("reviewComment")?.trim();
+
+    if (!rating) {
+        toast("Please choose your star rating.");
+        return;
+    }
+
+    if (!comment) {
+        toast("Please write your review.");
+        return;
+    }
+
+    saveLibraryReview(
+        session.name,
+        rating,
+        comment
+    );
+    const reviewForm = e.target;
+    reviewForm.reset();
+
+    let successMessage = reviewForm.querySelector(".review-success-message");
+    if (!successMessage) {
+        successMessage = document.createElement("p");
+        successMessage.className = "review-success-message";
+        successMessage.setAttribute("role", "status");
+        reviewForm.appendChild(successMessage);
+    }
+    successMessage.textContent = "Thank you! Your note has been added successfully.";
+
+    toast("Thank you for your review!");
+
+    return;
+}
+
+
 
     if (e.target.id === "heroSearch" || e.target.id === "catalogSearch") {
         state.search = fd.get("q").trim();
@@ -706,6 +950,11 @@ app.addEventListener("submit", e => {
                 return;
             }
 
+            if (u.blocked) {
+                $("#authError").textContent = "Your account is blocked. Please contact the library administrator.";
+                return;
+            }
+
             session = {
                 id: u.id,
                 name: u.name,
@@ -715,6 +964,12 @@ app.addEventListener("submit", e => {
         }
 
         persist();
+
+             if (session.role === "admin") {
+                  window.location.href = "admin.html";
+                   return;
+                    }
+
         setPage("catalog");
         toast("Welcome, " + session.name);
 
@@ -868,7 +1123,116 @@ window.addEventListener("storage", () => {
 
     render();
 });
+function getLibraryReviews() {
+    try {
+        return JSON.parse(localStorage.getItem("library-reviews")) || [];
+    } catch {
+        return [];
+    }
+}
 
+function saveLibraryReview(name, rating, comment) {
+    let reviews = getLibraryReviews();
+
+    reviews.push({
+        name: name,
+        rating: Number(rating),
+        comment: comment,
+        date: new Date().toLocaleDateString()
+    });
+
+    localStorage.setItem("library-reviews", JSON.stringify(reviews));
+}function libraryReviewForm() {
+    return `
+        <section class="review-book-section">
+
+            <div class="review-intro">
+                <span>✦ THE LIBRÉA GUESTBOOK ✦</span>
+                <h2>A little space for your thoughts.</h2>
+                <p>Every reader leaves a story behind.</p>
+            </div>
+
+            <div class="book-scene">
+
+                <div class="review-book">
+
+                    <input type="checkbox" id="openReviewBook">
+
+                    <div class="book-pages">
+                        <div class="book-inside-left">
+                            <span class="inside-decoration">✦</span>
+                            <p>Every book holds a thousand stories.</p>
+                            <span class="inside-line"></span>
+                            <small>LIBRÉA · EST. WITH LOVE</small>
+                        </div>
+
+                        <div class="book-inside-right">
+                            <form id="reviewForm">
+
+                                <div class="page-heading">
+                                    <span>YOUR THOUGHTS MATTER</span>
+                                    <h3>Leave us a little note</h3>
+                                    <p>We would love to hear about your experience.</p>
+                                </div>
+
+                                <div class="book-rating">
+                                    <label>Rate your experience</label>
+
+                                    <div class="book-stars" role="radiogroup" aria-label="Rate your experience">
+                                        <input type="radio" name="reviewRating" id="bookStar1" value="1">
+                                        <label for="bookStar1" aria-label="1 star">★</label>
+                                        <input type="radio" name="reviewRating" id="bookStar2" value="2">
+                                        <label for="bookStar2" aria-label="2 stars">★</label>
+                                        <input type="radio" name="reviewRating" id="bookStar3" value="3">
+                                        <label for="bookStar3" aria-label="3 stars">★</label>
+                                        <input type="radio" name="reviewRating" id="bookStar4" value="4">
+                                        <label for="bookStar4" aria-label="4 stars">★</label>
+                                        <input type="radio" name="reviewRating" id="bookStar5" value="5">
+                                        <label for="bookStar5" aria-label="5 stars">★</label>
+                                    </div>
+                                </div>
+
+                                <div class="book-comment">
+                                    <label for="reviewComment">Your little note</label>
+                                    <textarea
+                                        id="reviewComment"
+                                        name="reviewComment"
+                                        placeholder="Write something lovely..."
+                                        required
+                                    ></textarea>
+                                </div>
+
+                                <button type="submit" class="book-submit">
+                                    Leave my note <span>↗</span>
+                                </button>
+
+                            </form>
+                        </div>
+                    </div>
+
+                    <label for="openReviewBook" class="book-cover">
+                        <div class="cover-spine"></div>
+                        <div class="cover-content">
+                            <span class="cover-top">LIBRÉA · GUESTBOOK</span>
+                            <div class="cover-ornament">✧</div>
+                            <h3>Leave us<br>a little note</h3>
+                            <span class="cover-divider"></span>
+                            <p>Every reader has a story.</p>
+                            <div class="cover-bottom">OPEN THE BOOK</div>
+                        </div>
+                    </label>
+
+                </div>
+
+            </div>
+
+            <p class="book-instruction">
+                <span>✦</span> Click the book to open it <span>✦</span>
+            </p>
+
+        </section>
+    `;
+}
 render();
 
 function hideBookLoader() {
@@ -910,4 +1274,21 @@ app.addEventListener("input", e => {
     if (e.target.id !== "adminSearch") return;
     const q = e.target.value.toLowerCase();
     document.querySelectorAll("[data-row]").forEach(row => row.hidden = !row.dataset.row.includes(q));
+});
+
+document.addEventListener("click", e => {
+    if (!e.target.closest("[data-reviews]")) return;
+    e.preventDefault();
+    if (state.page !== "landing") setPage("landing");
+    setTimeout(() => {
+        const section = document.querySelector(".review-book-section");
+        if (!section) return;
+        const top = section.getBoundingClientRect().top + window.scrollY - 100;
+        if (window.__itcLenis) {
+            window.__itcLenis.resize();
+            window.__itcLenis.scrollTo(top);
+        } else {
+            window.scrollTo({ top, behavior: "smooth" });
+        }
+    }, 150);
 });

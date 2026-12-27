@@ -1,17 +1,11 @@
-// ===== Users page (admin only) =====
-// Uses the data from app.js: users, session, reservations
-
 let openMenuId = null;
-
 const hasActiveReservation = id =>
     reservations.some(r => r.userId === id && !["cancelled", "returned"].includes(r.status));
 
 function initials(name) {
     return name.split(" ").filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("");
 }
-
 function userRow(u) {
-    // The password is never displayed
     const menu = u.role === "admin" ? "<span></span>" : `
         <div class="user-actions">
             <button class="user-dots" data-menu="${esc(u.id)}" aria-label="Actions for ${esc(u.name)}">⋮</button>

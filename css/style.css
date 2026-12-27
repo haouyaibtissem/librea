@@ -979,3 +979,37 @@ html, body {
   .topbar .logo { color: #3b1a08; }
   .topbar .nav a, .topbar .nav .muted { color: #fff8ec; }
 }
+.book-stars {
+    display: flex !important;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 7px;
+}
+
+.book-stars input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.book-stars label {
+    display: inline-block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    font-size: 28px;
+    color: #d9cbb8;
+    cursor: pointer;
+    transition: transform 0.25s, color 0.25s;
+}
+
+.book-stars label:hover,
+.book-stars label:hover ~ label,
+.book-stars input:checked ~ label {
+    color: #c08b45;
+}
+
+.book-stars label:hover {
+    transform: scale(1.2) rotate(-8deg);
+}
