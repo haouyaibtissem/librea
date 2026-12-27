@@ -1019,3 +1019,11 @@ body.dark .admin-review-item p {
         box-shadow: 0 0 0 2px #e4bd6c inset;
     }
 }
+.itc-logo {
+  flex: none;
+  width: 100px;
+  height: auto;
+  padding: 7px;
+  background:none;
+}
+header .itc-logo { margin-right: auto; }

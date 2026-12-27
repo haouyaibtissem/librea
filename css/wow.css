@@ -646,7 +646,6 @@ body,
 @media (max-width: 600px) {
      .footer-row { flex-direction: column; }
      }
-/* Lighter wood behind the books */
 .shelf {
     background:
         linear-gradient(#0003, transparent 25%) padding-box,
@@ -655,8 +654,6 @@ body,
         repeating-linear-gradient(178deg, #0000 0 5px, #3b1f0d30 5px 7px, #0000 7px 13px, #ffe4b833 13px 14px) border-box,
         linear-gradient(#cf9a62, #a86f3f 50%, #8a552d) border-box;
 }
-
-/* Elegant cloth binding: matte colour, fine gold frame, gold lettering */
 .spine .f {
     padding: 24px 0;
     border-radius: 3px;
@@ -673,8 +670,6 @@ body,
     background: linear-gradient(120deg, #0004, #fff1 45%, #0003), var(--c);
     box-shadow: inset 0 0 0 9px var(--c), inset 0 0 0 10px #d8b46a;
 }
-
-/* Shelf decorations: a different pair on each shelf */
 .shelf::before,
 .shelf::after {
     content: "";
@@ -711,8 +706,6 @@ body,
 .shelf:nth-of-type(12n+11)::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2080%20106%27%3E%3Cpath%20d%3D%27M20%2016l8%2014M60%2016l-8%2014%27%20stroke%3D%27%236e4a2c%27%20stroke-width%3D%2710%27%20stroke-linecap%3D%27round%27/%3E%3Cellipse%20cx%3D%2740%27%20cy%3D%2760%27%20rx%3D%2730%27%20ry%3D%2738%27%20fill%3D%27%237a5232%27/%3E%3Cellipse%20cx%3D%2740%27%20cy%3D%2770%27%20rx%3D%2719%27%20ry%3D%2724%27%20fill%3D%27%23d9b98a%27/%3E%3Ccircle%20cx%3D%2728%27%20cy%3D%2742%27%20r%3D%2711%27%20fill%3D%27%23f6ead2%27/%3E%3Ccircle%20cx%3D%2752%27%20cy%3D%2742%27%20r%3D%2711%27%20fill%3D%27%23f6ead2%27/%3E%3Ccircle%20cx%3D%2728%27%20cy%3D%2742%27%20r%3D%275%27%20fill%3D%27%232a1c12%27/%3E%3Ccircle%20cx%3D%2752%27%20cy%3D%2742%27%20r%3D%275%27%20fill%3D%27%232a1c12%27/%3E%3Cpath%20d%3D%27M35%2052h10l-5%209z%27%20fill%3D%27%23c9973f%27/%3E%3Cpath%20d%3D%27M28%2098v6M52%2098v6%27%20stroke%3D%27%23c9973f%27%20stroke-width%3D%276%27/%3E%3C/svg%3E"); }
 .shelf:nth-of-type(12n+12)::after { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2080%20138%27%3E%3Cpath%20d%3D%27M40%20100V45M40%2080L22%2055M40%2074L60%2046%27%20stroke%3D%27%233c5a32%27%20stroke-width%3D%273%27%20fill%3D%27none%27/%3E%3Cellipse%20cx%3D%2740%27%20cy%3D%2735%27%20rx%3D%279%27%20ry%3D%2720%27%20fill%3D%27%234f7a45%27%20transform%3D%27rotate%280%2040%2035%29%27/%3E%3Cellipse%20cx%3D%2722%27%20cy%3D%2748%27%20rx%3D%279%27%20ry%3D%2720%27%20fill%3D%27%235f8d52%27%20transform%3D%27rotate%28-42%2022%2048%29%27/%3E%3Cellipse%20cx%3D%2760%27%20cy%3D%2740%27%20rx%3D%279%27%20ry%3D%2720%27%20fill%3D%27%23446b3b%27%20transform%3D%27rotate%2840%2060%2040%29%27/%3E%3Cellipse%20cx%3D%2720%27%20cy%3D%2774%27%20rx%3D%279%27%20ry%3D%2720%27%20fill%3D%27%234f7a45%27%20transform%3D%27rotate%28-70%2020%2074%29%27/%3E%3Cellipse%20cx%3D%2761%27%20cy%3D%2770%27%20rx%3D%279%27%20ry%3D%2720%27%20fill%3D%27%235f8d52%27%20transform%3D%27rotate%2868%2061%2070%29%27/%3E%3Cpath%20d%3D%27M20%2096h40l-6%2042H26z%27%20fill%3D%27%23b5603a%27/%3E%3Crect%20x%3D%2717%27%20y%3D%2792%27%20width%3D%2746%27%20height%3D%279%27%20rx%3D%273%27%20fill%3D%27%23c97449%27/%3E%3C/svg%3E"); }
 .shelf:nth-of-type(12n+12)::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2084%20132%27%3E%3Cellipse%20cx%3D%2730%27%20cy%3D%2730%27%20rx%3D%2722%27%20ry%3D%2727%27%20fill%3D%27%23c4453c%27/%3E%3Cellipse%20cx%3D%2762%27%20cy%3D%2742%27%20rx%3D%2718%27%20ry%3D%2723%27%20fill%3D%27%232f8f9d%27/%3E%3Cpath%20d%3D%27M30%2057q10%2025%2014%2050M62%2065q-12%2018-18%2042%27%20stroke%3D%27%232a1c12%27%20stroke-width%3D%271.5%27%20fill%3D%27none%27/%3E%3Crect%20x%3D%2730%27%20y%3D%27106%27%20width%3D%2728%27%20height%3D%2724%27%20fill%3D%27%23c9973f%27/%3E%3Cpath%20d%3D%27M44%20106v24M30%20118h28%27%20stroke%3D%27%237a2630%27%20stroke-width%3D%274%27/%3E%3C/svg%3E"); }
-
-/* Book cards: buttons on one line, aligned at the bottom, no jumping */
 .book-card { display: flex; flex-direction: column; transition: box-shadow .2s; }
 .book-card:hover { transform: none; }
 .book-meta { margin-top: auto; padding-top: 10px; }

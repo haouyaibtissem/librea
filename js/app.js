@@ -86,7 +86,9 @@ function setPage(page, params = {}) {
 }
 
 function header() {
-    return `<header class="topbar">
+    return `<div class="top-row">
+    <img class="itc-logo" src="images/logo-itc.png" alt="ITC">
+    <header class="topbar">
         <a class="logo" href="#" data-page="landing">
             <span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="#fff"><path d="M2 5c4-1.3 7-.7 9.3 1.2V20c-2.500-1.700-5.500-2.100-9.300-1zm20 0c-4-1.300-7-.7-9.300 1.2V20c2.500-1.700 5.500-2.100 9.300-1z"/></svg></span>
             Libréa
@@ -97,9 +99,11 @@ function header() {
             ${session?.role === "admin" ? "" : `<a href="#" data-reviews>Reviews</a>`}
             ${session ? (session.role === "admin"
                 ? `<a href="#" data-page="admin-reservations">Reservations</a><a href="#" data-page="admin-books">Admin</a>`
-                : `<a href="#" data-page="my-reservations">My reservations</a>`) : ""}            ${session ? `<span class="muted">${esc(session.name)}</span><button data-action="logout">Log out</button>` : `<a href="#" data-page="login">Login / Register</a>`}
+                : `<a href="#" data-page="my-reservations">My reservations</a>`) : ""}
+            ${session ? `<span class="muted">${esc(session.name)}</span><button data-action="logout">Log out</button>` : `<a href="#" data-page="login">Login / Register</a>`}
         </nav>
-    </header>`;
+    </header>
+    </div>`;
 }
 
 function cover(b, large = false) {
@@ -350,10 +354,10 @@ function myReservations() {
                     let b = books.find(x => x.id === r.bookId);
 
                     return `<tr>
-                        <td>${esc(b?.title || "Unknown book")}</td>
-                        <td>${esc(r.pickupDate)}</td>
-                        <td><span class="status-pill ${r.status}">${esc(r.status)}</span></td>
-                        <td>${r.status === "pending" ? `<button class="btn danger" data-cancel="${r.id}">Cancel</button>` : "—"}</td>
+                        <td data-label="Book">${esc(b?.title || "Unknown book")}</td>
+                        <td data-label="Pick-up">${esc(r.pickupDate)}</td>
+                        <td data-label="Status"><span class="status-pill ${r.status}">${esc(r.status)}</span></td>
+                        <td data-label="Action">${r.status === "pending" ? `<button class="btn danger" data-cancel="${r.id}">Cancel</button>` : "—"}</td>
                     </tr>`;
                 }).join("")}
             </tbody>
@@ -382,11 +386,11 @@ function adminBooks() {
             </thead>
             <tbody>
                 ${books.map(b => `<tr data-row="${esc((b.title + " " + b.author).toLowerCase())}">
-                    <td>${b.coverUrl ? `<img class="admin-cover" src="${esc(b.coverUrl)}" alt="" onerror="this.remove()">` : "—"}</td>
-                    <td>${esc(b.title)}<br><span class="muted">${esc(b.author)}</span></td>
-                    <td>${b.availableCopies}/${b.totalCopies}</td>
-                    <td><span class="badge ${b.availableCopies ? "" : "out"}">${b.availableCopies ? "Available" : "Unavailable"}</span></td>
-                    <td>
+                    <td data-label="Cover">${b.coverUrl ? `<img class="admin-cover" src="${esc(b.coverUrl)}" alt="" onerror="this.remove()">` : "—"}</td>
+                    <td data-label="Title"><div>${esc(b.title)}<br><span class="muted">${esc(b.author)}</span></div></td>
+                    <td data-label="Copies">${b.availableCopies}/${b.totalCopies}</td>
+                    <td data-label="Status"><span class="badge ${b.availableCopies ? "" : "out"}">${b.availableCopies ? "Available" : "Unavailable"}</span></td>
+                    <td data-label="Actions">
                         <button class="btn" data-edit="${b.id}">Edit</button>
                         <button class="btn" data-delete="${b.id}">Delete</button>
                     </td>
@@ -491,11 +495,11 @@ function adminReservations() {
                     const closed = r.status === "returned" || r.status === "cancelled";
 
                     return `<tr>
-                        <td>${esc(b?.title || "Unknown")}</td>
-                        <td>${esc(u?.name || "Student")}</td>
-                        <td>${esc(r.pickupDate)}</td>
-                        <td><span class="status-pill ${r.status}">${esc(r.status)}</span></td>
-                        <td>${closed ? "Closed" : statuses
+                        <td data-label="Book">${esc(b?.title || "Unknown")}</td>
+                        <td data-label="Student">${esc(u?.name || "Student")}</td>
+                        <td data-label="Pick-up">${esc(r.pickupDate)}</td>
+                        <td data-label="Status"><span class="status-pill ${r.status}">${esc(r.status)}</span></td>
+                        <td data-label="Change to">${closed ? "Closed" : statuses
                             .filter(s => s !== r.status)
                             .map(s => `<button class="btn" data-status="${r.id}" value="${s}">${s}</button>`)
                             .join(" ")}</td>
@@ -572,11 +576,11 @@ function renderStudentRows(list) {
         const email = esc(u.email || "No email");
         const initials = (u.name || "U").trim().split(/\s+/).slice(0, 2).map(x => x[0] || "").join("").toUpperCase();
         return `<tr>
-            <td><div class="admin-student"><span class="admin-student-avatar">${esc(initials)}</span><strong>${name}</strong></div></td>
-            <td>${email}</td>
-            <td><span class="admin-role-pill">Student</span></td>
-            <td><span class="admin-status-pill ${u.blocked ? "is-blocked" : "is-active"}">${u.blocked ? "Blocked" : "Active"}</span></td>
-            <td><div class="admin-row-actions">
+            <td data-label="Student"><div class="admin-student"><span class="admin-student-avatar">${esc(initials)}</span><strong>${name}</strong></div></td>
+            <td data-label="Email">${email}</td>
+            <td data-label="Role"><span class="admin-role-pill">Student</span></td>
+            <td data-label="Status"><span class="admin-status-pill ${u.blocked ? "is-blocked" : "is-active"}">${u.blocked ? "Blocked" : "Active"}</span></td>
+            <td data-label="Actions"><div class="admin-row-actions">
                 <button type="button" data-user-action="toggle" data-user-id="${esc(u.id)}">${u.blocked ? "Unblock" : "Block"}</button>
                 <button type="button" class="delete" data-user-action="delete" data-user-id="${esc(u.id)}">Delete</button>
             </div></td>

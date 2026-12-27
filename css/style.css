@@ -1013,3 +1013,34 @@ html, body {
 .book-stars label:hover {
     transform: scale(1.2) rotate(-8deg);
 }
+.itc-logo {
+  flex: none;
+  width: 120px;
+  height: auto;
+  padding: 7px;
+  background:none;
+}
+.top-row {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 1340px;
+  margin: 0 auto;
+  padding: 0 8px;
+}
+.top-row .topbar {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  max-width: none;
+  position: relative;
+  margin: 8px 0;
+}
+@media (min-width: 768px) {
+  .itc-logo { width: 92px; padding: 10px; }
+  .top-row { gap: 16px; padding: 0 24px; }
+  .top-row .topbar { margin: 12px 0; }
+}

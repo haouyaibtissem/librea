@@ -68,7 +68,7 @@
 
     document.body.insertAdjacentHTML(
         "beforeend",
-        '<div id="bar"></div><div class="shade"><div class="modal" role="dialog" aria-modal="true"></div></div><aside id="side" data-lenis-prevent aria-label="Account"></aside>'
+        '<div id="bar"></div><div class="shade"><div class="modal" data-lenis-prevent role="dialog" aria-modal="true"></div></div><aside id="side" data-lenis-prevent aria-label="Account"></aside>'
     );
 
     const shade = $(".shade");
@@ -187,7 +187,7 @@
         const d = t.dataset;
 
         if (d.spine) {
-            if (t.classList.contains("sel")) {
+            if (t.classList.contains("sel") || innerWidth < 1280) {
                 info(d.spine);
             } else {
                 document.querySelectorAll(".spine.sel").forEach(x => x.classList.remove("sel"));
