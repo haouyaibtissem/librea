@@ -117,6 +117,12 @@ function header() {
                     <a href="#" data-page="admin-books">Books</a>
                     <button type="button" data-action="logout">Log out</button>
                 ` : `
+                    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Toggle dark mode">
+    ☾
+</button>
+<a href="#" data-page="landing">Home</a>
+<a href="#" data-page="catalog">Catalog</a>
+<a href="#" data-reviews>Reviews</a>
                     <a href="#" data-page="landing">Home</a>
                     <a href="#" data-page="catalog">Catalog</a>
                     <a href="#" data-reviews>Reviews</a>
@@ -129,6 +135,26 @@ function header() {
             </nav>
         </header>
     </div>`;
+}
+function initThemeButton() {
+    const button = document.querySelector("[data-theme-toggle]");
+    if (!button) return;
+
+    const currentTheme = localStorage.getItem("itc-theme") || "light";
+
+    button.textContent = currentTheme === "dark" ? "☀" : "☾";
+
+    button.addEventListener("click", () => {
+        const isDark = document.documentElement.dataset.theme !== "dark";
+        const theme = isDark ? "dark" : "light";
+
+        document.documentElement.dataset.theme = theme;
+        document.body.dataset.theme = theme;
+
+        localStorage.setItem("itc-theme", theme);
+
+        button.textContent = theme === "dark" ? "☀" : "☾";
+    });
 }
 
 function cover(b, large = false) {
@@ -682,6 +708,7 @@ function render() {
     const isAdminPage = state.page.startsWith("admin-") || state.page === "book-edit";
     document.body.classList.toggle("admin-workspace", isAdminPage);
     app.innerHTML = header() + `<main class="shell">${content}</main>`;
+    initThemeButton();
 
     if (window.initPageMotion && !isAdminPage) window.initPageMotion();
 }

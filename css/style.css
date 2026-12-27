@@ -1052,3 +1052,59 @@ html, body {
     flex: none;
   }
 }
+.theme-toggle {
+    width: 42px;
+    height: 18px;
+    min-width: 42px;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    background: #fff;
+    color: #333;
+    font-size: 21px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all .25s ease;
+    margin: 0 8px;
+}
+
+.theme-toggle:hover {
+    background: #f5f5f5;
+    color: #333;
+    border-color: #d1d5db;
+    transform: translateY(-2px);
+}
+
+.theme-toggle:active {
+    transform: scale(.94);
+}
+
+[data-theme="dark"] .theme-toggle {
+    background: #fff;
+    color: #333;
+    border-color: #e5e7eb;
+}
+
+[data-theme="dark"] .theme-toggle:hover {
+    background: #f5f5f5;
+    color: #333;
+}
+@media (max-width: 380px) {
+    .top-row {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .topbar {
+        order: 1;
+        width: 100%;
+    }
+
+    .itc-logo {
+        order: 2;
+        margin-top: 12px;
+    }
+}
