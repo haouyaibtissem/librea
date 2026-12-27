@@ -443,8 +443,9 @@
         base();
 
         $(".nav")?.insertAdjacentHTML(
-            "beforeend",
-            '<span class="tools"><button data-theme aria-label="Toggle dark mode">◐</button><button data-acc aria-label="Account menu">☰</button></span>'        );
+    "beforeend",
+    '<span class="tools"><button data-acc aria-label="Account menu">☰</button></span>'
+);
 
         if (state.page === "landing" && $("#landing3d")) {
             $("#landing3d").outerHTML = shelves(books);

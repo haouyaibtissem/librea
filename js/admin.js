@@ -225,24 +225,18 @@ const button = document.getElementById("theme");
 
 function setTheme(theme) {
     document.body.classList.toggle("dark", theme === "dark");
+    document.documentElement.classList.toggle("dark", theme === "dark");
 
-    button.textContent = theme === "dark" ? "☀" : "☾";
+    if (button) {
+        button.textContent = theme === "dark" ? "☀" : "☾";
+    }
 
     localStorage.setItem("itc-theme", theme);
 }
 
-button.addEventListener("click", () => {
-    const nextTheme = document.body.classList.contains("dark")
-        ? "light"
-        : "dark";
-
-    setTheme(nextTheme);
-});
-
-const logoutButton = document.getElementById("logout");
-logoutButton?.addEventListener("click", () => {
-    localStorage.removeItem("itc-session");
-    location.replace("index.html");
+button?.addEventListener("click", () => {
+    const isDark = document.body.classList.contains("dark");
+    setTheme(isDark ? "light" : "dark");
 });
 
 setTheme(localStorage.getItem("itc-theme") || "light");
@@ -317,4 +311,12 @@ window.addEventListener("load", () => {
             });
         }, 300);
     }
+});
+const logoutButton = document.getElementById("logout");
+
+logoutButton?.addEventListener("click", (e) => {
+    e.preventDefault();
+
+    localStorage.removeItem("itc-session");
+    window.location.replace("index.html");
 });

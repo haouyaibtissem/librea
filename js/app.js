@@ -48,6 +48,7 @@ if (requestedPage && [
 
 const $ = s => document.querySelector(s);
 const app = $("#app");
+if (!app) throw new Error("Missing required element: #app");
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;",
@@ -68,9 +69,15 @@ function persist() {
 
 function toast(msg) {
     const t = $("#toast");
+    if (!t) {
+        console.log(msg);
+        return;
+    }
     t.textContent = msg;
     t.style.display = "block";
-    setTimeout(() => t.style.display = "none", 2600);
+    setTimeout(() => {
+        if (t.isConnected) t.style.display = "none";
+    }, 2600);
 }
 
 function setPage(page, params = {}) {
@@ -86,30 +93,48 @@ function setPage(page, params = {}) {
 }
 
 function header() {
+    const isAdmin = session?.role === "admin";
+
     return `<div class="top-row">
-    <img class="itc-logo" src="images/logo-itc.png" alt="ITC">
-    <header class="topbar">
-        <a class="logo" href="#" data-page="landing">
-            <span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="#fff"><path d="M2 5c4-1.3 7-.7 9.3 1.2V20c-2.500-1.700-5.500-2.100-9.300-1zm20 0c-4-1.300-7-.7-9.300 1.2V20c2.500-1.700 5.500-2.100 9.300-1z"/></svg></span>
-            Libréa
-        </a>
-        <nav class="nav">
-            <a href="#" data-page="landing">Home</a>
-            <a href="#" data-page="catalog">Catalog</a>
-            ${session?.role === "admin" ? "" : `<a href="#" data-reviews>Reviews</a>`}
-            ${session ? (session.role === "admin"
-                ? `<a href="#" data-page="admin-reservations">Reservations</a><a href="#" data-page="admin-books">Admin</a>`
-                : `<a href="#" data-page="my-reservations">My reservations</a>`) : ""}
-            ${session ? `<span class="muted">${esc(session.name)}</span><button data-action="logout">Log out</button>` : `<a href="#" data-page="login">Login / Register</a>`}
-        </nav>
-    </header>
+        <img class="itc-logo" src="images/logo-itc.png" alt="ITC">
+        <header class="topbar">
+            <a class="logo" href="${isAdmin ? "admin.html" : "#"}" ${isAdmin ? "" : 'data-page="landing"'}>
+                <span class="logo-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 7.5C9.5 5.8 6.3 5.2 2.5 6.2V19C6.2 18.1 9.4 18.7 12 20.5V7.5Z" fill="white" stroke="white" stroke-width="1.3" stroke-linejoin="round"/>
+                        <path d="M12 7.5C14.5 5.8 17.7 5.2 21.5 6.2V19C17.8 18.1 14.6 18.7 12 20.5V7.5Z" fill="white" stroke="white" stroke-width="1.3" stroke-linejoin="round"/>
+                        <path d="M12 8V20" stroke="#8E1015" stroke-width="1.2"/>
+                    </svg>
+                </span>
+                Libréa
+            </a>
+            <nav class="nav">
+                ${isAdmin ? `
+                    <a href="admin.html">Dashboard</a>
+                    <a href="#" data-page="admin-users">Users</a>
+                    <a href="#" data-page="admin-reservations">Reservations</a>
+                    <a href="#" data-page="admin-reviews">Reviews</a>
+                    <a href="#" data-page="admin-books">Books</a>
+                    <button type="button" data-action="logout">Log out</button>
+                ` : `
+                    <a href="#" data-page="landing">Home</a>
+                    <a href="#" data-page="catalog">Catalog</a>
+                    <a href="#" data-reviews>Reviews</a>
+                    ${session ? `
+                        <a href="#" data-page="my-reservations">My reservations</a>
+                        <span class="muted">${esc(session.name)}</span>
+                        <button type="button" data-action="logout">Log out</button>
+                    ` : `<a href="#" data-page="login">Login / Register</a>`}
+                `}
+            </nav>
+        </header>
     </div>`;
 }
 
 function cover(b, large = false) {
     return `<div class="${large ? "detail-cover" : "cover"}" style="--cover:${esc(b.color || "#46515e")}">
         ${b.coverUrl ? `<img src="${esc(b.coverUrl)}" alt="Cover of ${esc(b.title)}" onerror="this.remove()">` : ""}
-        <span>${esc(b.title)}</span>
+       
     </div>`;
 }
 
@@ -135,7 +160,7 @@ function landing() {
                 <span>Reserve it in a few clicks.</span>
             </h1>
             <p>Search the catalogue, check available copies and reserve a book to collect at the library desk.</p>
-                       <div class="hero-search-row">
+            <div class="hero-search-row">
                 <form class="searchbar" id="heroSearch">
                     <input name="q" placeholder="Search by title, author or category..." aria-label="Search books">
                     <button class="btn primary">Search</button>
@@ -168,14 +193,11 @@ function landing() {
     <div class="category-row">
         ${categories.slice(0, 10).map(c => `<button class="chip" data-category="${esc(c)}">${esc(c)}</button>`).join("")}
     </div>
-        <section id="landing3d" aria-label="Decorative 3D book shelf">
+    <section id="landing3d" aria-label="Decorative 3D book shelf">
         ${featured.map((b, i) => `<div class="spine3d" style="background:${["#8E1015", "#34465b", "#52614c", "#795c3b", "#604d68", "#354d50"][i]}">${esc(b.title)}</div>`).join("")}
     </section>
-
-    ${libraryReviewForm()}
-    `;
+    ${libraryReviewForm()}`;
 }
-
 
 function filteredBooks() {
     let list = books.filter(b =>
@@ -256,6 +278,7 @@ function bookDetail() {
     </div>
     <div class="book-grid">${similar.map(bookCard).join("") || `<div class="empty">No similar books yet.</div>`}</div>`;
 }
+
 function login() {
     return `
     <div class="auth-box panel">
@@ -370,7 +393,7 @@ function adminBooks() {
         return "";
     }
 
-        return `<div class="page-title admin-head">
+    return `<div class="page-title admin-head">
         <div>
             <div class="eyebrow">LIBRARIAN WORKSPACE</div>
             <h1>Manage books</h1>
@@ -378,7 +401,7 @@ function adminBooks() {
         </div>
         <button class="btn primary" data-page="book-edit">Add a book</button>
     </div>
-        <input id="adminSearch" class="admin-search" placeholder="Search by title or author...">
+    <input id="adminSearch" class="admin-search" placeholder="Search by title or author...">
     <section class="panel table-wrap">
         <table>
             <thead>
@@ -454,7 +477,6 @@ function bookEdit() {
     </section>`;
 }
 
-
 function adminReservations() {
     if (!requireAdmin()) {
         return "";
@@ -487,10 +509,6 @@ function adminReservations() {
             <tbody>
                 ${list.map(r => {
                     const b = books.find(x => String(x.id) === String(r.bookId));
-                    console.log("Reservation:", r);
-                    console.log("User ID:", r.userId);
-                    console.log("Found user:", users.find(x => String(x.id) === String(r.userId)));
-
                     const u = users.find(x => String(x.id) === String(r.userId));
                     const closed = r.status === "returned" || r.status === "cancelled";
 
@@ -510,7 +528,6 @@ function adminReservations() {
         ${list.length ? "" : `<div class="empty">No reservations to show.</div>`}
     </section>`;
 }
-
 
 function requireAdmin() {
     if (!session || session.role !== "admin") {
@@ -621,7 +638,7 @@ function reviewsPage() {
 
 function renderReviewCards(list) {
     if (!list.length) return `<div class="admin-empty-state"><strong>No reviews yet</strong><p>Student feedback will appear here when submitted.</p></div>`;
-    return [...list].map((review, index) => {
+    return list.map((review, index) => ({ review, index })).reverse().map(({ review, index }) => {
         const rating = Math.max(0, Math.min(5, Number(review.rating) || 0));
         const search = `${review.name || "Anonymous"} ${review.comment || ""}`.toLowerCase();
         return `<article class="admin-full-review" data-review-search="${esc(search)}">
@@ -632,7 +649,7 @@ function renderReviewCards(list) {
             <p>${esc(review.comment || "")}</p>
             <button type="button" class="admin-review-delete" data-delete-review="${index}">Delete review</button>
         </article>`;
-    }).reverse().join("");
+    }).join("");
 }
 
 function render() {
@@ -717,6 +734,7 @@ app.addEventListener("click", e => {
         toast("Review deleted.");
         return;
     }
+
     let p = e.target.closest("[data-page]");
 
     if (p) {
@@ -795,7 +813,6 @@ app.addEventListener("click", e => {
 
             if (r && r.status === "pending") {
                 r.status = "cancelled";
-
                 persist();
                 render();
             }
@@ -809,7 +826,6 @@ app.addEventListener("click", e => {
     if (tab) {
         state.loginTab = tab.dataset.tab;
         render();
-
         return;
     }
 
@@ -818,16 +834,13 @@ app.addEventListener("click", e => {
     if (cat) {
         state.category = cat.dataset.category;
         state.search = "";
-
         setPage("catalog");
-
         return;
     }
 
     if (e.target.closest('[data-action="logout"]')) {
         session = null;
         persist();
-
         setPage("landing");
         toast("You have logged out.");
     }
@@ -870,53 +883,46 @@ app.addEventListener("submit", e => {
 
     let fd = new FormData(e.target);
     if (e.target.id === "reviewForm") {
-    if (!session) {
-        toast("Please log in to leave a review.");
-        setPage("login");
+        if (!session) {
+            toast("Please log in to leave a review.");
+            setPage("login");
+            return;
+        }
+
+        const rating = fd.get("reviewRating");
+        const comment = fd.get("reviewComment")?.trim();
+
+        if (!rating) {
+            toast("Please choose your star rating.");
+            return;
+        }
+
+        if (!comment) {
+            toast("Please write your review.");
+            return;
+        }
+
+        saveLibraryReview(session.name, rating, comment);
+
+        const reviewForm = e.target;
+        reviewForm.reset();
+
+        let successMessage = reviewForm.querySelector(".review-success-message");
+        if (!successMessage) {
+            successMessage = document.createElement("p");
+            successMessage.className = "review-success-message";
+            successMessage.setAttribute("role", "status");
+            reviewForm.appendChild(successMessage);
+        }
+
+        successMessage.textContent = "Thank you! Your note has been added successfully.";
+        toast("Thank you for your review!");
         return;
     }
-
-    const rating = fd.get("reviewRating");
-    const comment = fd.get("reviewComment")?.trim();
-
-    if (!rating) {
-        toast("Please choose your star rating.");
-        return;
-    }
-
-    if (!comment) {
-        toast("Please write your review.");
-        return;
-    }
-
-    saveLibraryReview(
-        session.name,
-        rating,
-        comment
-    );
-    const reviewForm = e.target;
-    reviewForm.reset();
-
-    let successMessage = reviewForm.querySelector(".review-success-message");
-    if (!successMessage) {
-        successMessage = document.createElement("p");
-        successMessage.className = "review-success-message";
-        successMessage.setAttribute("role", "status");
-        reviewForm.appendChild(successMessage);
-    }
-    successMessage.textContent = "Thank you! Your note has been added successfully.";
-
-    toast("Thank you for your review!");
-
-    return;
-}
-
-
 
     if (e.target.id === "heroSearch" || e.target.id === "catalogSearch") {
         state.search = fd.get("q").trim();
         setPage("catalog");
-
         return;
     }
 
@@ -946,6 +952,11 @@ app.addEventListener("submit", e => {
                 email: u.email,
                 role: u.role
             };
+
+            fetch("/api/register", {
+                method: "POST",
+                body: JSON.stringify(u)
+            });
         } else {
             let u = users.find(u => u.email === email && u.password === password);
 
@@ -969,14 +980,13 @@ app.addEventListener("submit", e => {
 
         persist();
 
-             if (session.role === "admin") {
-                  window.location.href = "admin.html";
-                   return;
-                    }
+        if (session.role === "admin") {
+            window.location.href = "admin.html";
+            return;
+        }
 
         setPage("catalog");
         toast("Welcome, " + session.name);
-
         return;
     }
 
@@ -990,11 +1000,9 @@ app.addEventListener("submit", e => {
 
         if (!b || b.availableCopies < 1) {
             toast("No copy is currently available.");
-
             setPage("book-detail", {
                 bookId: state.bookId
             });
-
             return;
         }
 
@@ -1017,7 +1025,6 @@ app.addEventListener("submit", e => {
             return;
         }
 
-
         reservations.push({
             id: "R" + Date.now(),
             userId: session.id,
@@ -1026,12 +1033,10 @@ app.addEventListener("submit", e => {
             status: "pending",
             createdAt: new Date().toISOString()
         });
-        
 
         persist();
         setPage("my-reservations");
         toast("Reservation confirmed.");
-
         return;
     }
 
@@ -1064,7 +1069,6 @@ app.addEventListener("submit", e => {
         persist();
         setPage("admin-books");
         toast("Book saved.");
-
         return;
     }
 });
@@ -1084,6 +1088,7 @@ app.addEventListener("change", e => {
         state.sort = e.target.value;
         render();
     }
+
     if (e.target.dataset.status) {
         let r = reservations.find(x => x.id === e.target.dataset.status);
         if (!r) return;
@@ -1124,9 +1129,9 @@ window.addEventListener("storage", () => {
     books = read(STORE.books, seedBooks);
     users = read(STORE.users, window.SEED_USERS);
     reservations = read(STORE.reservations, []);
-
     render();
 });
+
 function getLibraryReviews() {
     try {
         return JSON.parse(localStorage.getItem("library-reviews")) || [];
@@ -1146,10 +1151,11 @@ function saveLibraryReview(name, rating, comment) {
     });
 
     localStorage.setItem("library-reviews", JSON.stringify(reviews));
-}function libraryReviewForm() {
+}
+
+function libraryReviewForm() {
     return `
         <section class="review-book-section">
-
             <div class="review-intro">
                 <span>✦ THE LIBRÉA GUESTBOOK ✦</span>
                 <h2>A little space for your thoughts.</h2>
@@ -1157,9 +1163,7 @@ function saveLibraryReview(name, rating, comment) {
             </div>
 
             <div class="book-scene">
-
                 <div class="review-book">
-
                     <input type="checkbox" id="openReviewBook">
 
                     <div class="book-pages">
@@ -1172,7 +1176,6 @@ function saveLibraryReview(name, rating, comment) {
 
                         <div class="book-inside-right">
                             <form id="reviewForm">
-
                                 <div class="page-heading">
                                     <span>YOUR THOUGHTS MATTER</span>
                                     <h3>Leave us a little note</h3>
@@ -1181,7 +1184,6 @@ function saveLibraryReview(name, rating, comment) {
 
                                 <div class="book-rating">
                                     <label>Rate your experience</label>
-
                                     <div class="book-stars" role="radiogroup" aria-label="Rate your experience">
                                         <input type="radio" name="reviewRating" id="bookStar1" value="1">
                                         <label for="bookStar1" aria-label="1 star">★</label>
@@ -1198,18 +1200,12 @@ function saveLibraryReview(name, rating, comment) {
 
                                 <div class="book-comment">
                                     <label for="reviewComment">Your little note</label>
-                                    <textarea
-                                        id="reviewComment"
-                                        name="reviewComment"
-                                        placeholder="Write something lovely..."
-                                        required
-                                    ></textarea>
+                                    <textarea id="reviewComment" name="reviewComment" placeholder="Write something lovely..." required></textarea>
                                 </div>
 
                                 <button type="submit" class="book-submit">
                                     Leave my note <span>↗</span>
                                 </button>
-
                             </form>
                         </div>
                     </div>
@@ -1225,18 +1221,15 @@ function saveLibraryReview(name, rating, comment) {
                             <div class="cover-bottom">OPEN THE BOOK</div>
                         </div>
                     </label>
-
                 </div>
-
             </div>
 
             <p class="book-instruction">
                 <span>✦</span> Click the book to open it <span>✦</span>
             </p>
-
-        </section>
-    `;
+        </section>`;
 }
+
 render();
 
 function hideBookLoader() {
@@ -1262,9 +1255,21 @@ if (document.readyState === "complete") {
         once: true
     });
 }
-    app.addEventListener("click", e => {
+
+app.addEventListener("click", e => {
     const btn = e.target.closest("button[data-status]");
-    if (btn) btn.dispatchEvent(new Event("change", { bubbles: true }));
+    if (btn) {
+        const reservationId = btn.dataset.status;
+        const nextStatus = btn.value;
+        const changeEvent = new Event("change", { bubbles: true });
+        Object.defineProperty(changeEvent, "target", {
+            value: {
+                dataset: { status: reservationId },
+                value: nextStatus
+            }
+        });
+        app.dispatchEvent(changeEvent);
+    }
 });
 
 app.addEventListener("change", e => {
@@ -1277,17 +1282,26 @@ app.addEventListener("change", e => {
 app.addEventListener("input", e => {
     if (e.target.id !== "adminSearch") return;
     const q = e.target.value.toLowerCase();
-    document.querySelectorAll("[data-row]").forEach(row => row.hidden = !row.dataset.row.includes(q));
+    document.querySelectorAll("[data-row]").forEach(row => {
+        row.hidden = !row.dataset.row.includes(q);
+    });
 });
 
 document.addEventListener("click", e => {
     if (!e.target.closest("[data-reviews]")) return;
+
     e.preventDefault();
-    if (state.page !== "landing") setPage("landing");
+
+    if (state.page !== "landing") {
+        setPage("landing");
+    }
+
     setTimeout(() => {
         const section = document.querySelector(".review-book-section");
         if (!section) return;
+
         const top = section.getBoundingClientRect().top + window.scrollY - 100;
+
         if (window.__itcLenis) {
             window.__itcLenis.resize();
             window.__itcLenis.scrollTo(top);
